@@ -17,27 +17,46 @@ class DBConnection:
  
 
     def ouvrir_connection(self, database=None):
-        """Ouvre une connexion MySQL."""
+
+        print("\n========== OUVERTURE CONNEXION MYSQL ==========",
+            flush=True)
+
         try:
+            password = os.environ.get("DB_PASSWORD")
+
             params = {
-                "host": self.config.get("mysql", "host"),
-                "port": self.config.getint("mysql", "port"),
+                "host": "127.0.0.1",
+                "port": 3306,
                 "user": self.config.get("mysql", "user"),
-                "password": os.environ.get("DB_PASSWORD")
+                "password": password,
+                "connection_timeout": 5,
+                "use_pure": True
             }
-            # Priorité au paramètre, sinon fallback sur le config
+
             if database:
                 params["database"] = database
-            elif self.config.has_option("mysql", "database"):
-                params["database"] = self.config.get("mysql", "database")
+
+            print("Paramètres récupérés.", flush=True)
+            print("Connexion en cours...", flush=True)
 
             connection = mysql.connector.connect(**params)
 
+            print("Connexion MySQL établie.", flush=True)
+
             if connection.is_connected():
+                print("Connexion active.", flush=True)
                 return connection
 
-        except Error as e:
-            print(f"Erreur de connexion MySQL : {e}")
+            connection.close()
+            print("Connexion inactive.", flush=True)
+            return None
+
+        except Exception as e:
+
+            print("ERREUR MYSQL :", type(e).__name__, flush=True)
+            print("DETAIL :", str(e), flush=True)
+            traceback.print_exc()
+
             return None
 
     def fermer_connection(self, connection):

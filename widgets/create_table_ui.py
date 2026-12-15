@@ -209,7 +209,9 @@ class CreateTableUI(tk.Toplevel):
 
     def create_table(self):
         name = self.table_name.get().strip()
-        
+        display_table_name = self.display_name.get().strip()
+        description_name = self.description.get().strip()
+        print(f"display_table_name : {display_table_name}\n description_name : {description_name}")
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", name):
             messagebox.showerror(
                 "Erreur",
@@ -249,48 +251,44 @@ class CreateTableUI(tk.Toplevel):
             # creation des tables de metadonnées de la table qui va être constuites
             display_name = self.display_name.get().strip()
             description= self.description.get().strip()
-            self.metadata_repository = MetadataRepository(self.database_name, self.database_name)
-            self.metadata_repository.create_metadata_tables(self.columns)
+         
+            self.metadata_repository = MetadataRepository(
+                self.database_name,
+                name
+            )
+
+            print(">>> Appel de create_metadata_tables")
+
+            resultat = self.metadata_repository.create_metadata_tables(
+                self.columns,
+                display_table_name,
+                description_name
+            )
+
+            print(">>> Résultat de create_metadata_tables :", resultat)
+            resultat = self.metadata_repository.insert_values_in_metadata_tables(
+                self.columns,
+                display_name,
+                description_name
+            )
             
-            
-            # creation de la table dans le serveur mysql
-           
-
-
-
-            """
-            if self.
-            chema_manager.table_exists(name):
+            print(">>> Résultat de insert_values_in_metadata_tables :", resultat)
+            if not resultat:
                 messagebox.showerror(
                     "Erreur",
-                    f"La table '{name}' existe déjà.",
+                    "La création des tables et l'enredistrement a échoué.",
                     parent=self
                 )
                 return
 
-            try:
-                self.schema_manager.create_table(
-                    name,
-                    self.columns
-                )
-
-                self.metadata_repository.save_table(
-                    table_name=name,
-                    columns=self.columns,
-                    display_name=self.display_name.get().strip() or name,
-                    description=self.description.get().strip()
-                )
-            """
             messagebox.showinfo(
                 "Succès",
-                f"La table '{name}' a été créée.",
+                f"La table '{name}' a été créée.L'enregistrement a réussit",
                 parent=self
             )
 
-           
-
             self.destroy()
-       
+                
 
         except Exception as error:
             print("\n========== ERREUR CONNEXION MYSQL ==========")
