@@ -4,6 +4,7 @@ import os
 import configparser
 import mysql.connector
 from mysql.connector import Error
+from datetime import datetime
 
 print("FICHIER METADATA REPOSITORY :", __file__, flush=True)
 
@@ -135,9 +136,10 @@ class MetadataRepository:
             sql = """
             CREATE TABLE `app_tables` (
                 id INT AUTO_INCREMENT PRIMARY KEY,
+                table_name VARCHAR (200) NOT NULL UNIQUE,
                 display_table_name VARCHAR(150),
                 description TEXT,
-                date_table DATE NOT NULL UNIQUE
+                date_table DATETIME NOT NULL UNIQUE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """
             curseur.execute(sql)
@@ -149,6 +151,7 @@ class MetadataRepository:
                     name VARCHAR(150) NOT NULL,
                     sql_type VARCHAR(150) NOT NULL,
                     length INT,
+                    display_type VARCHAR (190) NOT NULL,
                     source_type VARCHAR(180),
                     `values` TEXT,
                     source_table VARCHAR(150),
@@ -162,6 +165,7 @@ class MetadataRepository:
                     editable BOOLEAN NOT NULL DEFAULT TRUE    
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """
+            
             print(sql)
             curseur.execute(sql)
 
@@ -205,14 +209,21 @@ class MetadataRepository:
         return sql
 
    
-    def insert_values_in_metadata_tables(self, columns, display_name, description):
+    
+    def insert_values_in_metadata_tables(self, columns, table_name, database_name, display_name, description):
+
         sql = """
-            INSERT INTO app_columns (name, sql_type, length, source_type, values,
-                source_table, display_field, value_field, depends_on, is_unique, is_not_null, default_values,
-                visible, editable) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """         
-        conn = self.ouvrir_connection()
-       
+            INSERT INTO app_columns (
+                name, sql_type, length, display_type, source_type, `values`,
+                source_table, display_field, value_field, depends_on,
+                is_unique, is_not_null, default_values,
+                visible, editable
+            )
+            VALUES (%s, %s, %s, %s, %s,%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        """
+
+        conn = self.ouvrir_connection(database_name)
+
         if conn is None:
             print("ECHEC : aucune connexion MySQL")
             return False
@@ -223,24 +234,26 @@ class MetadataRepository:
             curseur = conn.cursor()
 
             print("1. Insert into app_columns...")
-            print(
-                columns['name'],
-                columns['sql_type'],
-                columns['length'],
-                columns['display_type'],
-                columns['options']['source_type'],
-                columns['options']['values'],
-                columns['options']['source_table'],
-                columns['options']['display_field'],
-                columns['options']['value_field'],
-                columns['options']['demands_on'],
-                columns['constraints']['unique'],
-                columns['constraints']['not_null'],
-                columns['default_value'],
-                columns['visible'],
-                columns['editable']
-            )
+
             for column in columns:
+
+                valeurs = column['options']['values']
+
+                # Conversion des listes et dictionnaires en JSON
+                if isinstance(valeurs, (list, dict)):
+                    import json
+                    valeurs = json.dumps(valeurs, ensure_ascii=False)
+
+                depends_on = column['options']['depends_on']
+
+                if isinstance(depends_on, (list, dict)):
+                    depends_on = json.dumps(depends_on, ensure_ascii=False)
+
+                default_value = column['default_value']
+
+                if isinstance(default_value, (list, dict)):
+                    default_value = json.dumps(default_value, ensure_ascii=False)
+
                 curseur.execute(
                     sql,
                     (
@@ -249,29 +262,57 @@ class MetadataRepository:
                         column['length'],
                         column['display_type'],
                         column['options']['source_type'],
-                        column['options']['values'],
+                        valeurs,
                         column['options']['source_table'],
                         column['options']['display_field'],
                         column['options']['value_field'],
-                        column['options']['demands_on'],
+                        depends_on,
                         column['constraints']['unique'],
                         column['constraints']['not_null'],
-                        column['default_value'],
+                        default_value,
                         column['visible'],
-                        column['editable'],
-                    ),
-                    commit=True
+                        column['editable']
+                    )
                 )
+            sql = """
+                INSERT INTO app_tables (
+                    table_name, display_table_name, description, date_table
+                )
+                VALUES (%s, %s, %s, %s)
+            """
+            
+            
+            now = datetime.now()
+            date_sql = now.strftime('%Y-%m-%d %H:%M:%S')
+            table = table_name.get()
+            curseur.execute(
+                                sql,
+                                (
+                                    table,
+                                    display_name,
+                                    description,
+                                    date_sql,
+                                )
+                            )
+
+            
+
+            conn.commit()
             curseur.close()
+
+            print("Création des métadonnées terminée.")
             return True
-        
+
         except Exception as e:
+            conn.rollback()
+
             print("ERREUR LORS DE LA CREATION :")
             print(type(e).__name__, str(e))
             print(traceback.format_exc())
+
             return False
 
         finally:
             self.fermer_connection(conn)
-        
+
  

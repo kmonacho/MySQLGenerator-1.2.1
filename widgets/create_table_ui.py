@@ -268,6 +268,8 @@ class CreateTableUI(tk.Toplevel):
             print(">>> Résultat de create_metadata_tables :", resultat)
             resultat = self.metadata_repository.insert_values_in_metadata_tables(
                 self.columns,
+                self.table_name,
+                self.database_name,
                 display_name,
                 description_name
             )
@@ -283,7 +285,7 @@ class CreateTableUI(tk.Toplevel):
 
             messagebox.showinfo(
                 "Succès",
-                f"La table '{name}' a été créée.L'enregistrement a réussit",
+                f"La table '{name}' a été créée. L'enregistrement a réussit",
                 parent=self
             )
 
