@@ -10,9 +10,8 @@ print("FICHIER METADATA REPOSITORY :", __file__, flush=True)
 
 class MetadataRepository:
 
-    def __init__(self, db_name, table_name, config_file="config.ini"):
+    def __init__(self, db_name, config_file="config.ini"):
         self.db_name = db_name
-        self.table_name = table_name
         self.config = configparser.ConfigParser()
         self.config.read(config_file)
         print(os.getcwd())
@@ -54,47 +53,13 @@ class MetadataRepository:
         if connection and connection.is_connected():
             connection.close()
             print("Connexion MySQL fermée.")
-    """
-    def create_metadata_tables(self, columns, display_name, description):
-        conn = self.ouvrir_connection()          # sans base pour DROP/CREATE
-        if conn is None:
-            return ""
-        sql = ""
-        try:
-            curseur = conn.cursor()
-            curseur.execute(f"DROP DATABASE IF EXISTS `{self.db_name}`")
-            curseur.execute(f"CREATE DATABASE `{self.db_name}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
-            curseur.execute(f"USE `{self.db_name}`")
-            sql = f"CREATE TABLE `{self.table_name}` (\n"
-            sql += self.make_columns_definition(columns)
-            sql += "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-            print(sql)
-            curseur.execute(sql)
-            # creation de la table de description app_tables
-            sql = "CREATE TABLE `app_tables` (\n"
-            sql += "id INT AUTO_INCREMENT PRIMARY KEY, \ndisplay_table_name VARCHAR (150),\ndescription TEXT \n"
-            sql += "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-            print(sql)
-            curseur.execute(sql)
-            # création de la table app_columns qui stocke les définitions des colonnes de la tables créee
-            sql = "CREATE TABLE `app_columns` (\nid INT AUTO_INCREMENT PRIMARY KEY, \n"
-            sql += self.make_columns_definition_from_description(columns)
-            sql += "\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
-            print(sql)
-            curseur.execute(sql)
-            curseur.close()
-        except Error:
-            print(traceback.format_exc())
-        finally:
-            self.fermer_connection(conn)
-        return sql
-    """
-    def create_metadata_tables(self, columns, display_name, description):
+   
+    def create_metadata_tables(self, columns, liste_tables_name, display_name, description):
 
         print("\n========== DEBUT CREATE_METADATA_TABLES ==========")
 
         print("Base de données :", self.db_name)
-        print("Nom de table :", self.table_name)
+        print("Nom de table :", liste_tables_name)
         print("Nombre de colonnes :", len(columns))
 
         conn = self.ouvrir_connection()
@@ -108,71 +73,73 @@ class MetadataRepository:
         try:
             curseur = conn.cursor()
 
-            print("1. Suppression de la base...")
-            curseur.execute(
-                f"DROP DATABASE IF EXISTS `{self.db_name}`"
-            )
+            if len(liste_tables_name)==1 :
+                print("1. Création de la base...")
+                curseur.execute(
+                    f"CREATE DATABASE `{self.db_name}` "
+                    "CHARACTER SET utf8mb4 "
+                    "COLLATE utf8mb4_unicode_ci"
+                )
 
-            print("2. Création de la base...")
-            curseur.execute(
-                f"CREATE DATABASE `{self.db_name}` "
-                "CHARACTER SET utf8mb4 "
-                "COLLATE utf8mb4_unicode_ci"
-            )
-
-            print("3. Sélection de la base...")
+            print("2. Sélection de la base...")
             curseur.execute(f"USE `{self.db_name}`")
 
-            print("4. Création de la table principale...")
+            print("3. Création de la table principale...")
             sql = f"""
-            CREATE TABLE `{self.table_name}` (
+            CREATE TABLE `{liste_tables_name[len(liste_tables_name)-1]}` (
                 {self.make_columns_definition(columns)}
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
             """
             print(sql)
             curseur.execute(sql)
 
-            print("5. Création de app_tables...")
-            sql = """
-            CREATE TABLE `app_tables` (
-                id INT AUTO_INCREMENT PRIMARY KEY,
-                table_name VARCHAR (200) NOT NULL UNIQUE,
-                display_table_name VARCHAR(150),
-                description TEXT,
-                date_table DATETIME NOT NULL UNIQUE
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-            """
-            curseur.execute(sql)
-
-            print("6. Création de app_columns...")
-            sql = """
-                CREATE TABLE `app_columns` (
-                    id INT AUTO_INCREMENT PRIMARY KEY, 
-                    name VARCHAR(150) NOT NULL,
-                    sql_type VARCHAR(150) NOT NULL,
-                    length INT,
-                    display_type VARCHAR (190) NOT NULL,
-                    source_type VARCHAR(180),
-                    `values` TEXT,
-                    source_table VARCHAR(150),
-                    display_field VARCHAR(150),
-                    value_field VARCHAR(150),
-                    depends_on VARCHAR(180),
-                    is_unique BOOLEAN NOT NULL DEFAULT FALSE,
-                    is_not_null BOOLEAN NOT NULL DEFAULT FALSE,
-                    default_values VARCHAR(150),
-                    visible BOOLEAN NOT NULL DEFAULT TRUE,
-                    editable BOOLEAN NOT NULL DEFAULT TRUE    
+            if len(liste_tables_name) == 1:
+                print("4. Création de app_tables...")
+                sql = """
+                CREATE TABLE `app_tables` (
+                    id INT AUTO_INCREMENT PRIMARY KEY,
+                    table_name VARCHAR (200) NOT NULL UNIQUE,
+                    display_table_name VARCHAR(150),
+                    description TEXT,
+                    date_table DATETIME NOT NULL UNIQUE
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-            """
-            
-            print(sql)
-            curseur.execute(sql)
+                """
+                print(sql)
+                curseur.execute(sql)
 
-            print("Les trois tables ont été créées avec succès.")
+                print("5. Création de app_columns...")
+                sql = """
+                    CREATE TABLE `app_columns` (
+                        id INT AUTO_INCREMENT PRIMARY KEY, 
+                        table_name VARCHAR(250) NOT NULL,
+                        name VARCHAR(150) NOT NULL,
+                        sql_type VARCHAR(150) NOT NULL,
+                        length INT,
+                        display_type VARCHAR (190) NOT NULL,
+                        source_type VARCHAR(180),
+                        `values` TEXT,
+                        source_table VARCHAR(150),
+                        display_field VARCHAR(150),
+                        value_field VARCHAR(150),
+                        depends_on VARCHAR(180),
+                        is_unique BOOLEAN NOT NULL DEFAULT FALSE,
+                        is_not_null BOOLEAN NOT NULL DEFAULT FALSE,
+                        default_values VARCHAR(150),
+                        visible BOOLEAN NOT NULL DEFAULT TRUE,
+                        editable BOOLEAN NOT NULL DEFAULT TRUE    
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                """
+                
+                print(sql)
+                curseur.execute(sql)
 
-            curseur.close()
-            return True
+                print("Les trois tables ont été créées avec succès.")
+
+                curseur.close()
+                return True
+            else:
+                print(f"La table {liste_tables_name[len(liste_tables_name)-1]} a été créée avec succès.")
+                return True
 
         except Exception as e:
             print("ERREUR LORS DE LA CREATION :")
@@ -204,22 +171,25 @@ class MetadataRepository:
             if column["constraints"]["unique"]:
                 sql += " UNIQUE"
             if column["default_value"]:
-                sql += f" DEFAULT {column['default_value']}"
+                if column["sql_type"]== "VARCHAR" or column["sql_type"]== "TEXT" or column["sql_type"] == "MEDIUMTEXT" or column["sql_type"]== "LONGTEXT" or column["sql_type"] == "ENUM":
+                    sql += f" DEFAULT '{column['default_value']}'"
+                else :
+                    sql += f" DEFAULT {column['default_value']}"
 
         return sql
 
    
     
-    def insert_values_in_metadata_tables(self, columns, table_name, database_name, display_name, description):
+    def insert_values_in_metadata_tables(self, columns, liste_table_name, index, database_name, display_name, description):
 
         sql = """
             INSERT INTO app_columns (
-                name, sql_type, length, display_type, source_type, `values`,
+                name, table_name, sql_type, length, display_type, source_type, `values`,
                 source_table, display_field, value_field, depends_on,
                 is_unique, is_not_null, default_values,
                 visible, editable
             )
-            VALUES (%s, %s, %s, %s, %s,%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s,%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         conn = self.ouvrir_connection(database_name)
@@ -253,11 +223,12 @@ class MetadataRepository:
 
                 if isinstance(default_value, (list, dict)):
                     default_value = json.dumps(default_value, ensure_ascii=False)
-
+                print(f"liste_table_name {liste_table_name} / index : {index}")
                 curseur.execute(
                     sql,
                     (
                         column['name'],
+                        liste_table_name[index],
                         column['sql_type'],
                         column['length'],
                         column['display_type'],
@@ -282,9 +253,9 @@ class MetadataRepository:
             """
             
             
+            table = liste_table_name[index]
             now = datetime.now()
             date_sql = now.strftime('%Y-%m-%d %H:%M:%S')
-            table = table_name.get()
             curseur.execute(
                                 sql,
                                 (

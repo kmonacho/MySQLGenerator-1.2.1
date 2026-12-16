@@ -10,12 +10,17 @@ from database.metadata_repository import MetadataRepository
 
 class CreateTableUI(tk.Toplevel):
 
-    def __init__(self, parent, databaseConnection, database_name, on_created_table=None):
+    def __init__(self, parent, databaseConnection, database_name, liste_tables, index, on_created_table=None):
         super().__init__(parent)
         self.on_created_table = on_created_table
-        self.columns = []
         self.database_connection = databaseConnection
         self.database_name = database_name
+        self.columns = []
+        self.liste_tables = liste_tables
+        self.index = index
+        self.metadata_repository = MetadataRepository(
+            self.database_name
+        )
         self.table_name2 = None
         self.title("Création d'une table")
         largeur = self.winfo_width()
@@ -208,98 +213,97 @@ class CreateTableUI(tk.Toplevel):
             )
 
     def create_table(self):
-        name = self.table_name.get().strip()
-        display_table_name = self.display_name.get().strip()
-        description_name = self.description.get().strip()
-        print(f"display_table_name : {display_table_name}\n description_name : {description_name}")
-        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", name):
+        table_n = self.table_name.get().strip()
+        if  table_n == "":
             messagebox.showerror(
                 "Erreur",
-                "Nom de table invalide.",
+                "Indiquez un nom de table.",
                 parent=self
             )
             return
-
-        if not self.columns:
-            messagebox.showerror(
-                "Erreur",
-                "Ajoute au moins une colonne.",
-                parent=self
-            )
-            return
-
-        if any(column["name"].lower() == "id" for column in self.columns):
-            messagebox.showerror(
-                "Erreur",
-                "Le nom 'id' est réservé à l'identifiant automatique.",
-                parent=self
-            )
-            return
-
-       # création de la base de donnée dans mySQl-server
-        
-        try:
-            print("database_name : ", self.database_name)
             
-
-            # lecture des données de chaque colonne
-            index = 0
-            for column in self.columns:
-                
-                print(f"colonne {index}: ", str(column))
-                index += 1
-            # creation des tables de metadonnées de la table qui va être constuites
+        else :
             display_name = self.display_name.get().strip()
             description= self.description.get().strip()
-         
-            self.metadata_repository = MetadataRepository(
-                self.database_name,
-                name
-            )
-
-            print(">>> Appel de create_metadata_tables")
-
-            resultat = self.metadata_repository.create_metadata_tables(
-                self.columns,
-                display_table_name,
-                description_name
-            )
-
-            print(">>> Résultat de create_metadata_tables :", resultat)
-            resultat = self.metadata_repository.insert_values_in_metadata_tables(
-                self.columns,
-                self.table_name,
-                self.database_name,
-                display_name,
-                description_name
-            )
-            
-            print(">>> Résultat de insert_values_in_metadata_tables :", resultat)
-            if not resultat:
+            self.liste_tables.append(table_n)
+            self.index += 1
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", table_n):
                 messagebox.showerror(
                     "Erreur",
-                    "La création des tables et l'enredistrement a échoué.",
+                    "Nom de table invalide.",
                     parent=self
                 )
                 return
 
-            messagebox.showinfo(
-                "Succès",
-                f"La table '{name}' a été créée. L'enregistrement a réussit",
-                parent=self
-            )
+            if not self.columns:
+                messagebox.showerror(
+                    "Erreur",
+                    "Ajoute au moins une colonne.",
+                    parent=self
+                )
+                return
 
-            self.destroy()
+            if any(column["name"].lower() == "id" for column in self.columns):
+                messagebox.showerror(
+                    "Erreur",
+                    "Le nom 'id' est réservé à l'identifiant automatique.",
+                    parent=self
+                )
+                return
+
+        # création de la base de donnée dans mySQl-server
+            
+            try:
+                print(">>> Appel de create_metadata_tables")
+
+                resultat = self.metadata_repository.create_metadata_tables(
+                    self.columns,
+                    self.liste_tables,
+                    display_name,
+                    description
+                )
+
+                print(">>> Résultat de create_metadata_tables :", resultat)
+                resultat = self.metadata_repository.insert_values_in_metadata_tables(
+                    self.columns,
+                    self.liste_tables,
+                    self.index,
+                    self.database_name,
+                    display_name,
+                    description
+                )
+                
+                print(">>> Résultat de insert_values_in_metadata_tables :", resultat)
+                if not resultat:
+                    messagebox.showerror(
+                        "Erreur",
+                        "La création des tables et l'enredistrement a échoué.",
+                        parent=self
+                    )
+                    return
+
+                messagebox.showinfo(
+                    "Succès",
+                    f"La table '{table_n}' a été créée. L'enregistrement a réussit",
+                    parent=self
+                )
+
+                if self.on_created_table:
+                    self.on_created_table(self.liste_tables)
+
+                self.index += 1
+
+                self.destroy()
                 
 
-        except Exception as error:
-            print("\n========== ERREUR CONNEXION MYSQL ==========")
-            print(f"Message : {error}")
-            print("\nPile d'exception complète :")
-            traceback.print_exc()
-            print("============================================\n")
-            messagebox.showerror(
-                "Erreur",
-                f"Impossible de créer la table :\n{error}",
-                parent=self
-            )
+            except Exception as error:
+                print("\n========== ERREUR CONNEXION MYSQL ==========")
+                print(f"Message : {error}")
+                print("\nPile d'exception complète :")
+                traceback.print_exc()
+                print("============================================\n")
+                messagebox.showerror(
+                    "Erreur",
+                    f"Impossible de créer la table :\n{error}",
+                    parent=self
+                )

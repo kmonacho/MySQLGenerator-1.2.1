@@ -50,7 +50,7 @@ class TableUI(tkinter.Toplevel):
             self.tree.column(
                 colonne,
                 minwidth=40,
-                anchor="center"
+                anchor="w"
             )
         print("COLONNES :", self.columns)
         print("NOMBRE DE COLONNES :", len(self.columns))
@@ -113,15 +113,11 @@ class TableUI(tkinter.Toplevel):
         # --------------------------------
         # Configuration des colonnes
         # --------------------------------
-        print(self.data)
+      
         if self.data:
             # Affichage des données
             for ligne in self.data:
-                print("LIGNE :", ligne)
-                print("NOMBRE DE VALEURS :", len(ligne))
                 valeurs = tuple(ligne)
-
-                print("Insertion :", valeurs)
 
                 self.tree.insert(
                     "",

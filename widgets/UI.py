@@ -30,6 +30,8 @@ class UI:
 
         # initialisation des variables
         self.db_connection = DBConnection()
+        self.liste_tables = []
+        self.index = -1
         
         # barre des menus
         menubar = tk.Menu(root)
@@ -234,7 +236,13 @@ class UI:
             )
             return
         parent = self.spanneauD.master
-        self.table_ui = CreateTableUI(parent, self.db_connection, self.nom_db)
+        self.table_ui = CreateTableUI(parent, self.db_connection,  self.nom_db, self.liste_tables, self.index, on_created_table=self.save_new_data_created)
+
+    def save_new_data_created(self, liste_tables_name):
+        self.liste_tables = liste_tables_name
+        self.index +=1
+        self.new_table_combo["values"]= liste_tables_name
+        self.new_table_combo.current(0)
        
 
     def _insert_new_values(self):
