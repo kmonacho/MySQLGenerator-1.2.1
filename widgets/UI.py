@@ -21,8 +21,8 @@ class UI:
         self.panneau.rowconfigure(0, weight=1, minsize=300)
         self.panneau.columnconfigure(0, weight=1, minsize=300)  # largeur min 400 px
         self.panneau.columnconfigure(1, weight=1, minsize=300)
-        self.spanneauG = tk.Frame(self.panneau, background="#555555")
-        self.spanneauD = tk.Frame(self.panneau, background="#aaaaaa")
+        self.spanneauG = tk.Frame(self.panneau)
+        self.spanneauD = tk.Frame(self.panneau)
 
         # Même ligne (0), colonnes 0 et 1, remplissage complet
         self.spanneauG.grid(row=0, column=0, sticky="nsew", padx=(10, 5), pady=5)
