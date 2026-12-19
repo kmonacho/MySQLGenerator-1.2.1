@@ -132,6 +132,28 @@ class DBConnection:
                 self.fermer_connection(conn)
         return colonnes
 
+    def lire_metadata_table(self, database_name):
+        table_display_name = None
+        table_description = None
+
+        conn = None
+        try:
+            conn = self.ouvrir_connection(database=database_name)
+            if conn is None:
+                return []
+            curseur = conn.cursor()
+            curseur.execute("SELECT display_table_name, description FROM app_tables")
+            var = curseur.fetchone()
+            table_display_name = var[0]
+            table_description = var[1]
+            curseur.close()
+        except Error:
+            print(traceback.format_exc())
+        finally:
+            if conn:
+                self.fermer_connection(conn)
+        return table_display_name, table_description
+
 
     def obtenir_donnees(self, db_name, table_name):
         data = []
@@ -149,3 +171,75 @@ class DBConnection:
         finally:
             self.fermer_connection(conn)
         return data
+
+    def describe_table_columns_name(self,database_name, table_name):
+        conn = None
+        try:
+            conn = self.ouvrir_connection(database=database_name)
+            if conn is None:
+                return []
+            curseur = conn.cursor()
+            curseur.execute(f"DESCRIBE {table_name}")
+            columns_name = [desc[0] for desc in curseur.description]
+            curseur.close()
+        except Error:
+            print(traceback.format_exc())
+        finally:
+            if conn:
+                self.fermer_connection(conn)
+        return columns_name
+
+    def describe_data(self,database_name, table_name):
+            conn = None
+            try:
+                conn = self.ouvrir_connection(database=database_name)
+                if conn is None:
+                    return []
+                curseur = conn.cursor()
+                curseur.execute(f"DESCRIBE {table_name}")
+                data = curseur.fetchall()
+                curseur.close()
+            except Error:
+                print(traceback.format_exc())
+            finally:
+                if conn:
+                    self.fermer_connection(conn)
+            return data
+        
+    def get_columns_types(self, database_name, table_name):
+        conn = self.ouvrir_connection()
+        
+        if conn is None:
+            print("ECHEC : aucune connexion MySQL")
+            return False
+
+        print("Connexion obtenue, début de création...")
+
+        try:
+            curseur = conn.cursor()
+
+           
+            curseur.execute(
+               "SELECT COLUMN_NAME, DATA_TYPE, COLUMN_TYPE"
+                " FROM information_schema.COLUMNS"
+                " WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s",
+                (database_name, table_name,)
+                
+            )
+            lignes = curseur.fetchall()
+            column_name, data_type, column_type = zip(*lignes)
+            curseur.close()
+
+
+        except Exception as e:
+            print("ERREUR LORS DE LA CREATION :")
+            print(type(e).__name__, str(e))
+            print(traceback.format_exc())
+            return False
+
+        finally:
+            self.fermer_connection(conn)
+        
+        return column_name, data_type, column_type
+
+       

@@ -74,6 +74,11 @@ class MetadataRepository:
             curseur = conn.cursor()
 
             if len(liste_tables_name)==1 :
+                print("0, effacement de la base si elle existe")
+                curseur.execute(
+                    f"DROP DATABASE IF EXISTS {self.db_name}"
+                )
+                
                 print("1. Création de la base...")
                 curseur.execute(
                     f"CREATE DATABASE `{self.db_name}` "

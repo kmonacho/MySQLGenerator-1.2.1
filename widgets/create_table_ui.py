@@ -272,12 +272,20 @@ class CreateTableUI(tk.Toplevel):
                     display_name,
                     description
                 )
+
+                if not resultat:
+                    messagebox.showerror(
+                        "Erreur",
+                        "La création des tables a échoué.",
+                        parent=self
+                    )
+                    return
                 
                 print(">>> Résultat de insert_values_in_metadata_tables :", resultat)
                 if not resultat:
                     messagebox.showerror(
                         "Erreur",
-                        "La création des tables et l'enredistrement a échoué.",
+                        "L'enredistrement a échoué.",
                         parent=self
                     )
                     return

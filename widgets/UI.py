@@ -4,6 +4,7 @@ import traceback
 from database.connection import DBConnection
 from widgets.table_ui import TableUI
 from widgets.create_table_ui import CreateTableUI
+from widgets.form_table_ui import FormTableUI
 
 
 class UI:
@@ -21,8 +22,8 @@ class UI:
         self.panneau.rowconfigure(0, weight=1, minsize=300)
         self.panneau.columnconfigure(0, weight=1, minsize=300)  # largeur min 400 px
         self.panneau.columnconfigure(1, weight=1, minsize=300)
-        self.spanneauG = tk.Frame(self.panneau)
-        self.spanneauD = tk.Frame(self.panneau)
+        self.spanneauG = tk.Frame(self.panneau, background="#555555")
+        self.spanneauD = tk.Frame(self.panneau, background="#aaaaaa")
 
         # Même ligne (0), colonnes 0 et 1, remplissage complet
         self.spanneauG.grid(row=0, column=0, sticky="nsew", padx=(10, 5), pady=5)
@@ -201,27 +202,27 @@ class UI:
     def _show_tables(self):
         self.nom_db = self.database_combo.get()
         print("ds _show_tables, self.nom_db : ", self.nom_db)
-        self.nom_tables = self.db_connection.lister_nom_tables(self.nom_db)
-        self.tables_combo["values"]= self.nom_tables
+        nom_tables = self.db_connection.lister_nom_tables(self.nom_db)
+        self.tables_combo["values"]= nom_tables
         self.tables_combo.current(0)
 
     def _show_table_data(self):
-        self.nom_db = self.database_combo.get()
-        self.nom_table = self.tables_combo.get()
-        if not self.nom_db :
+        nom_db = self.database_combo.get()
+        nom_table = self.tables_combo.get()
+        if not nom_db :
             messagebox.showerror(
                 "Erreur", "Choisissez une base de données !",
                 parent=self
             )
             return
-        if not self.nom_table:
+        if not nom_table:
             messagebox.showerror(
                 "Erreur", "Choisissez une table !",
                 parent=self
             )
             return
         parent = self.spanneauD.master
-        self.table_ui = TableUI(parent, self.db_connection, self.nom_db, self.nom_table)
+        self.table_ui = TableUI(parent, self.db_connection, nom_db, nom_table, True)
 
     
 
@@ -246,20 +247,30 @@ class UI:
        
 
     def _insert_new_values(self):
-        pass
+        self.nom_db = self.new_database.get().strip()
+        self.table_name = self.new_table_combo.get()
+        parent =  parent = self.spanneauD.master
+        liste_definitions_columns = self.db_connection.obtenir_donnees(self.nom_db, "app_columns")
+        form_insertion_data = FormTableUI( parent, self.root, self.db_connection, self.nom_db, self.table_name, liste_definitions_columns)
 
     def _show_new_table(self):
-        self.nom_db = self.new_database.get().strip()
-        print("ds _create_new_table, self.nom_db : ", self.nom_db)
         
+        self.nom_db = self.new_database.get().strip()
+        table_name = self.new_table_combo.get()
+        print("ds _create_new_table, self.nom_db : ", self.nom_db)
         if not self.nom_db :
             messagebox.showerror(
                 "Erreur", "Choisissez une base de données !",
                 parent=self
             )
             return
+        data = self.db_connection.obtenir_donnees(self.nom_db, table_name)
         parent = self.spanneauD.master
-        self.table_ui = TableUI(parent, self.db_connection, self.nom_db, self.nom_table)
+        if data :
+            table_data_exist = True 
+        else :
+            table_data_exist = False
+        self.table_ui = TableUI(parent, self.db_connection, self.nom_db, table_name, table_data_exist )
 
 if __name__ == "__main__":
     fenetre = tk.Tk()
