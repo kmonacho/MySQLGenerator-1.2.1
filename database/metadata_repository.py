@@ -157,35 +157,93 @@ class MetadataRepository:
 
 
     def make_columns_definition(self, columns):
-        sql = "id INT AUTO_INCREMENT PRIMARY KEY"
-        for index, column in enumerate(columns):
-            sql += ",\n"
-            sql += f"`{column['name']}` {column['sql_type']}"
-            if column["sql_type"] == "VARCHAR":
-                sql += f"({column['length']})"
-            elif column["sql_type"] == "ENUM":
-                values = column["options"]["values"]
-                enum_values = ", ".join(f"'{v}'" for v in values)
-                sql += f"({enum_values})"
 
-            # not_null : booléen -> mot-clé SQL
+        sql = "id INT AUTO_INCREMENT PRIMARY KEY"
+
+        for index, column in enumerate(columns):
+
+            sql += ",\n"
+
+            column_name = column["name"]
+            sql_type = column["sql_type"].upper()
+
+            sql += f"`{column_name}` {sql_type}"
+
+            if sql_type == "VARCHAR":
+                sql += f"({column['length']})"
+
+            elif sql_type == "ENUM":
+
+                values = column["options"].get("values", [])
+
+                if isinstance(values, str):
+                    import json
+                    try:
+                        values = json.loads(values)
+                    except json.JSONDecodeError:
+                        values = [
+                            value.strip()
+                            for value in values.split(";")
+                            if value.strip()
+                        ]
+
+                if not values:
+                    raise ValueError(
+                        f"Le champ ENUM '{column_name}' ne contient aucune valeur."
+                    )
+
+                # Échappement des valeurs destinées à la définition SQL ENUM
+                enum_values = []
+
+                for value in values:
+                    value = str(value)
+                    value = value.replace("\\", "\\\\")
+                    value = value.replace("'", "''")
+                    enum_values.append(f"'{value}'")
+
+                sql += "(" + ", ".join(enum_values) + ")"
+
+            # NOT NULL
             if column["constraints"]["not_null"]:
                 sql += " NOT NULL"
 
-            # unique : booléen -> mot-clé SQL
+            # UNIQUE
             if column["constraints"]["unique"]:
                 sql += " UNIQUE"
-            if column["default_value"]:
-                if column["sql_type"]== "VARCHAR" or column["sql_type"]== "TEXT" or column["sql_type"] == "MEDIUMTEXT" or column["sql_type"]== "LONGTEXT" or column["sql_type"] == "ENUM":
-                    sql += f" DEFAULT '{column['default_value']}'"
-                else :
-                    sql += f" DEFAULT {column['default_value']}"
+
+            # DEFAULT
+            if column["default_value"] is not None:
+                default_value = column["default_value"]
+
+                if sql_type in (
+                    "VARCHAR",
+                    "TEXT",
+                    "MEDIUMTEXT",
+                    "LONGTEXT",
+                    "ENUM"
+                ):
+                    default_value = str(default_value)
+                    default_value = default_value.replace("\\", "\\\\")
+                    default_value = default_value.replace("'", "''")
+
+                    sql += f" DEFAULT '{default_value}'"
+
+                else:
+                    sql += f" DEFAULT {default_value}"
 
         return sql
 
    
     
-    def insert_values_in_metadata_tables(self, columns, liste_table_name, index, database_name, display_name, description):
+    def insert_values_in_metadata_tables(
+        self,
+        columns,
+        liste_table_name,
+        index,
+        database_name,
+        display_name,
+        description
+    ):
 
         sql = """
             INSERT INTO app_columns (
@@ -194,7 +252,7 @@ class MetadataRepository:
                 is_unique, is_not_null, default_values,
                 visible, editable
             )
-            VALUES (%s, %s, %s, %s, %s, %s,%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
 
         conn = self.ouvrir_connection(database_name)
@@ -212,66 +270,72 @@ class MetadataRepository:
 
             for column in columns:
 
-                valeurs = column['options']['values']
+                valeurs = column["options"].get("values", [])
 
-                # Conversion des listes et dictionnaires en JSON
+                # Enregistrement des valeurs ENUM sous forme JSON
                 if isinstance(valeurs, (list, dict)):
                     import json
                     valeurs = json.dumps(valeurs, ensure_ascii=False)
 
-                depends_on = column['options']['depends_on']
+                depends_on = column["options"]["depends_on"]
 
                 if isinstance(depends_on, (list, dict)):
+                    import json
                     depends_on = json.dumps(depends_on, ensure_ascii=False)
 
-                default_value = column['default_value']
+                default_value = column["default_value"]
 
                 if isinstance(default_value, (list, dict)):
+                    import json
                     default_value = json.dumps(default_value, ensure_ascii=False)
-                print(f"liste_table_name {liste_table_name} / index : {index}")
+
+                print(
+                    f"liste_table_name {liste_table_name} / index : {index}"
+                )
+
                 curseur.execute(
                     sql,
                     (
-                        column['name'],
+                        column["name"],
                         liste_table_name[index],
-                        column['sql_type'],
-                        column['length'],
-                        column['display_type'],
-                        column['options']['source_type'],
+                        column["sql_type"],
+                        column["length"],
+                        column["display_type"],
+                        column["options"]["source_type"],
                         valeurs,
-                        column['options']['source_table'],
-                        column['options']['display_field'],
-                        column['options']['value_field'],
+                        column["options"]["source_table"],
+                        column["options"]["display_field"],
+                        column["options"]["value_field"],
                         depends_on,
-                        column['constraints']['unique'],
-                        column['constraints']['not_null'],
+                        column["constraints"]["unique"],
+                        column["constraints"]["not_null"],
                         default_value,
-                        column['visible'],
-                        column['editable']
+                        column["visible"],
+                        column["editable"]
                     )
                 )
+
             sql = """
                 INSERT INTO app_tables (
                     table_name, display_table_name, description, date_table
                 )
                 VALUES (%s, %s, %s, %s)
             """
-            
-            
-            table = liste_table_name[index]
-            now = datetime.now()
-            date_sql = now.strftime('%Y-%m-%d %H:%M:%S')
-            curseur.execute(
-                                sql,
-                                (
-                                    table,
-                                    display_name,
-                                    description,
-                                    date_sql,
-                                )
-                            )
 
-            
+            table = liste_table_name[index]
+
+            now = datetime.now()
+            date_sql = now.strftime("%Y-%m-%d %H:%M:%S")
+
+            curseur.execute(
+                sql,
+                (
+                    table,
+                    display_name,
+                    description,
+                    date_sql
+                )
+            )
 
             conn.commit()
             curseur.close()
@@ -280,6 +344,7 @@ class MetadataRepository:
             return True
 
         except Exception as e:
+
             conn.rollback()
 
             print("ERREUR LORS DE LA CREATION :")

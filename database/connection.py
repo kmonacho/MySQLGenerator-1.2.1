@@ -181,6 +181,7 @@ class DBConnection:
             curseur = conn.cursor()
             curseur.execute(f"DESCRIBE {table_name}")
             columns_name = [desc[0] for desc in curseur.description]
+            data = curseur.fetchall
             curseur.close()
         except Error:
             print(traceback.format_exc())
@@ -207,39 +208,192 @@ class DBConnection:
             return data
         
     def get_columns_types(self, database_name, table_name):
-        conn = self.ouvrir_connection()
-        
+        """
+        Retourne trois listes :
+            - noms des colonnes
+            - types SQL génériques
+            - définitions SQL complètes
+        """
+
+        connexion = None
+        curseur = None
+
+        try:
+            connexion = self.ouvrir_connection(database=database_name)
+
+            if connexion is None:
+                raise ConnectionError(
+                    "Impossible de se connecter à la base de données."
+                )
+
+            curseur = connexion.cursor()
+
+            sql = """
+                SELECT
+                    COLUMN_NAME,
+                    DATA_TYPE,
+                    COLUMN_TYPE
+                FROM INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_SCHEMA = %s
+                AND TABLE_NAME = %s
+                ORDER BY ORDINAL_POSITION
+            """
+
+            curseur.execute(
+                sql,
+                (database_name, table_name)
+            )
+
+            lignes = curseur.fetchall()
+
+            if not lignes:
+                raise ValueError(
+                    f"La table '{table_name}' n'existe pas "
+                    f"ou ne contient aucune colonne."
+                )
+
+            column_name = [ligne[0] for ligne in lignes]
+            data_type = [ligne[1].upper() for ligne in lignes]
+            column_type = [ligne[2] for ligne in lignes]
+
+            print("\nCOLONNES :", column_name)
+            print("TYPES SQL :", data_type)
+            print("DEFINITIONS SQL :", column_type)
+
+            return column_name, data_type, column_type
+
+        except Exception as e:
+            print(
+                f"Erreur dans get_columns_types : "
+                f"{type(e).__name__} : {e}"
+            )
+            print(traceback.format_exc())
+            raise
+
+        finally:
+            if curseur is not None:
+                curseur.close()
+
+            if connexion is not None:
+                self.fermer_connection(connexion)
+
+
+    def insert_new_values(
+        self,
+        db_name,
+        table_name,
+        columns_name,
+        liste_valeur_par_colonne
+    ):
+        """
+        Insère les valeurs dans une table MySQL.
+
+        Fonctionne également avec les colonnes ENUM :
+        la valeur sélectionnée dans la Combobox est transmise
+        comme une valeur SQL paramétrée.
+        """
+
+        if len(columns_name) != len(liste_valeur_par_colonne):
+            print("ERREUR : nombre de colonnes et de valeurs différent.")
+            return -1
+
+        if not columns_name:
+            print("ERREUR : aucune colonne à insérer.")
+            return -1
+
+        conn = self.ouvrir_connection(database=db_name)
+
         if conn is None:
             print("ECHEC : aucune connexion MySQL")
-            return False
+            return -1
 
-        print("Connexion obtenue, début de création...")
+        curseur = None
 
         try:
             curseur = conn.cursor()
 
-           
-            curseur.execute(
-               "SELECT COLUMN_NAME, DATA_TYPE, COLUMN_TYPE"
-                " FROM information_schema.COLUMNS"
-                " WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s",
-                (database_name, table_name,)
-                
-            )
-            lignes = curseur.fetchall()
-            column_name, data_type, column_type = zip(*lignes)
-            curseur.close()
+            # Protection des identifiants SQL
+            table_sql = "`" + table_name.replace("`", "``") + "`"
 
+            colonnes_sql = ", ".join(
+                "`" + colonne.replace("`", "``") + "`"
+                for colonne in columns_name
+            )
+
+            placeholders = ", ".join(
+                ["%s"] * len(liste_valeur_par_colonne)
+            )
+
+            sql = (
+                f"INSERT INTO {table_sql} "
+                f"({colonnes_sql}) "
+                f"VALUES ({placeholders})"
+            )
+
+            print("Connexion obtenue, début de l'insertion...")
+            print(sql)
+            print("Valeurs transmises :", liste_valeur_par_colonne)
+
+            curseur.execute(
+                sql,
+                tuple(liste_valeur_par_colonne)
+            )
+
+            conn.commit()
+
+            lastrowid = curseur.lastrowid
+
+            print(
+                f"Les valeurs des {len(liste_valeur_par_colonne)} "
+                f"colonnes ont été enregistrées dans la table {table_name}."
+            )
+
+            return lastrowid
 
         except Exception as e:
-            print("ERREUR LORS DE LA CREATION :")
+            conn.rollback()
+
+            print("ERREUR LORS DE L'INSERTION :")
             print(type(e).__name__, str(e))
             print(traceback.format_exc())
-            return False
+
+            return -1
 
         finally:
+            if curseur is not None:
+                curseur.close()
+
             self.fermer_connection(conn)
-        
-        return column_name, data_type, column_type
+
+
+    def construire_type_enum(self, valeurs):
+        """
+        Construit une définition SQL ENUM à partir d'une liste.
+
+        Exemple :
+            ['femme', 'homme', 'unisexe']
+
+        Retour :
+            ENUM('femme','homme','unisexe')
+        """
+
+        if not valeurs:
+            raise ValueError(
+                "Un champ ENUM doit contenir au moins une valeur."
+            )
+
+        valeurs_sql = []
+
+        for valeur in valeurs:
+            valeur = str(valeur)
+
+            valeur = valeur.replace("\\", "\\\\")
+            valeur = valeur.replace("'", "''")
+
+            valeurs_sql.append(f"'{valeur}'")
+
+        return "ENUM(" + ", ".join(valeurs_sql) + ")"
+       
+
 
        
