@@ -1,7 +1,8 @@
-
 import tkinter as tk
 from tkinter import ttk, messagebox
 import re
+
+from widgets.theme import COLORS
 
 
 class FormTableUI(tk.Toplevel):
@@ -17,6 +18,8 @@ class FormTableUI(tk.Toplevel):
     ):
 
         super().__init__(parent)
+
+        self.configure(bg=COLORS["background"])
 
         # ================================================
         # PARAMETRES GENERAUX
@@ -61,7 +64,8 @@ class FormTableUI(tk.Toplevel):
 
         self.canvas = tk.Canvas(
             container,
-            highlightthickness=0
+            highlightthickness=0,
+            bg=COLORS["background"]
         )
 
         # ================================================
@@ -138,8 +142,8 @@ class FormTableUI(tk.Toplevel):
         frame.pack(
             fill="x",
             side="top",
-            padx=10,
-            pady=10
+            padx=20,
+            pady=20
         )
 
         # ================================================
@@ -150,8 +154,17 @@ class FormTableUI(tk.Toplevel):
 
         entete.pack(
             side="top",
-            fill="x"
+            fill="x",
+            pady=(0, 6)
         )
+
+        titre = ttk.Label(
+            self.canvas,
+            text="Formulaire pour remplir les données de la table",
+            font=("Segoe UI", 12, "bold"),
+            anchor="w"
+        )
+        titre.pack(side="top", fill="none", expand=False, pady=(15, 0))
 
         for column_name in self.columns_name:
 
@@ -159,7 +172,8 @@ class FormTableUI(tk.Toplevel):
                 entete,
                 text=column_name,
                 width=20,
-                anchor="center"
+                anchor="center",
+                font=("Segoe UI", 10, "bold")
             )
 
             label.pack(
@@ -252,10 +266,11 @@ class FormTableUI(tk.Toplevel):
                     state="readonly"
                 )
 
+
                 # Affectation des valeurs SQL
 
                 widget["values"] = enum_values
-
+                widget.current(0)
                 # Conservation du widget
 
                 self.liste_combobox.append(widget)
@@ -288,6 +303,7 @@ class FormTableUI(tk.Toplevel):
                 widget = ttk.Checkbutton(
                     ligne,
                     variable=variable,
+                    padding=(70,0,70,0),
                     command=lambda v=variable, idx=index_variable:
                         self._on_cocher(v, idx)
                 )
@@ -331,7 +347,8 @@ class FormTableUI(tk.Toplevel):
             ligne,
             text="Enregistrer le tuple",
             width=30,
-            command=self._enregistrer
+            command=self._enregistrer,
+            style="Primary.TButton"
         )
 
         self.btn_enregistrer.pack(
@@ -370,6 +387,13 @@ class FormTableUI(tk.Toplevel):
             "WM_DELETE_WINDOW",
             self._fermer
         )
+
+        self.btn_quitter = ttk.Button(
+            self.canvas,
+            text="Quitter",
+            command=self.destroy
+        )
+        self.btn_quitter.pack(side="bottom", fill="none", padx=(100,0), pady=(100,10))
 
     # ====================================================
     # EXTRACTION DES VALEURS ENUM DEPUIS MYSQL

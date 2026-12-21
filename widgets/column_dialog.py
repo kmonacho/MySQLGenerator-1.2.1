@@ -1,15 +1,15 @@
-
 import tkinter as tk
 from tkinter import ttk, messagebox
 
 from widgets.column_definition import ColumnDefinition
+from widgets.theme import COLORS
 
 
 SQL_TYPES = [
     "VARCHAR",
     "TEXT",
     "MEDIUMTEXT",
-    "LONGTEXT"
+    "LONGTEXT",
     "INT",
     "DOUBLE",
     "ENUM",
@@ -37,9 +37,19 @@ class ColumnDialog(tk.Toplevel):
     def __init__(self, parent, existing=None):
         super().__init__(parent)
 
+        self.configure(bg=COLORS["background"])
         self.title("Définition d'une colonne")
-        self.geometry("570x720")
-        self.resizable(False, True)
+
+        # Fenêtre ouverte sur toute la grandeur de l'écran
+        self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight() - 80}+0+0")
+        self.resizable(True, True)
+        try:
+            self.state("zoomed")
+        except tk.TclError:
+            try:
+                self.attributes("-zoomed", True)
+            except tk.TclError:
+                pass
 
         self.result = None
         self.existing = existing or {}
@@ -71,29 +81,50 @@ class ColumnDialog(tk.Toplevel):
         self.grab_set()
 
     def _build_ui(self):
-        main = ttk.Frame(self, padding=15)
-        main.pack(fill="both", expand=True)
+        # ------------------------------------------------
+        # Bandeau supérieur noir + liseré bleu
+        # ------------------------------------------------
+        header = ttk.Frame(self, style="Header.TFrame", padding=(35, 18))
+        header.pack(fill="x")
+
+        ttk.Label(
+            header,
+            text="Définition d'une colonne",
+            style="HeaderTitle.TLabel"
+        ).pack(anchor="w")
+
+        ttk.Label(
+            header,
+            text="Type SQL, contraintes, affichage et configuration des listes déroulantes",
+            style="HeaderSubtitle.TLabel"
+        ).pack(anchor="w")
+
+        ttk.Frame(self, style="Accent.TFrame", height=4).pack(fill="x")
+
+        # Carte blanche centrée contenant le formulaire
+        main = ttk.Frame(self, style="Card.TFrame", padding=(40, 25))
+        main.pack(anchor="n", pady=20)
 
         row = 0
 
         def add_entry(label, variable):
             nonlocal row
 
-            ttk.Label(main, text=label).grid(
-                row=row, column=0, sticky="w", pady=5
+            ttk.Label(main, text=label, style="Card.TLabel").grid(
+                row=row, column=0, sticky="w", pady=4, padx=(0, 25)
             )
 
             ttk.Entry(
-                main, textvariable=variable, width=35
-            ).grid(row=row, column=1, sticky="ew", pady=5)
+                main, textvariable=variable, width=45
+            ).grid(row=row, column=1, sticky="ew", pady=4)
 
             row += 1
 
         def add_combo(label, variable, values):
             nonlocal row
 
-            ttk.Label(main, text=label).grid(
-                row=row, column=0, sticky="w", pady=5
+            ttk.Label(main, text=label, style="Card.TLabel").grid(
+                row=row, column=0, sticky="w", pady=4, padx=(0, 25)
             )
 
             ttk.Combobox(
@@ -101,10 +132,16 @@ class ColumnDialog(tk.Toplevel):
                 textvariable=variable,
                 values=values,
                 state="readonly",
-                width=32
-            ).grid(row=row, column=1, sticky="ew", pady=5)
+                width=42
+            ).grid(row=row, column=1, sticky="ew", pady=4)
 
             row += 1
+
+        ttk.Label(
+            main, text="IDENTITÉ DE LA COLONNE",
+            style="CardSection.TLabel"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        row += 1
 
         add_entry("Nom de la colonne", self.name)
         add_combo("Type SQL", self.sql_type, SQL_TYPES)
@@ -118,28 +155,38 @@ class ColumnDialog(tk.Toplevel):
         )
         row += 1
 
+        ttk.Label(
+            main, text="CONTRAINTES ET VISIBILITÉ",
+            style="CardSection.TLabel"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 2))
+        row += 1
+
         ttk.Checkbutton(
             main, text="Valeur unique",
-            variable=self.unique
-        ).grid(row=row, column=0, columnspan=2, sticky="w")
+            variable=self.unique,
+            style="Card.TCheckbutton"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
         row += 1
 
         ttk.Checkbutton(
             main, text="Champ obligatoire (NOT NULL)",
-            variable=self.not_null
-        ).grid(row=row, column=0, columnspan=2, sticky="w")
+            variable=self.not_null,
+            style="Card.TCheckbutton"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
         row += 1
 
         ttk.Checkbutton(
             main, text="Visible dans le tableau",
-            variable=self.visible
-        ).grid(row=row, column=0, columnspan=2, sticky="w")
+            variable=self.visible,
+            style="Card.TCheckbutton"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
         row += 1
 
         ttk.Checkbutton(
             main, text="Modifiable",
-            variable=self.editable
-        ).grid(row=row, column=0, columnspan=2, sticky="w")
+            variable=self.editable,
+            style="Card.TCheckbutton"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
         row += 1
 
         ttk.Separator(main).grid(
@@ -149,9 +196,9 @@ class ColumnDialog(tk.Toplevel):
         row += 1
 
         ttk.Label(
-            main, text="Configuration des listes déroulantes",
-            font=("Arial", 10, "bold")
-        ).grid(row=row, column=0, columnspan=2, sticky="w")
+            main, text="CONFIGURATION DES LISTES DÉROULANTES",
+            style="CardSection.TLabel"
+        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 4))
         row += 1
 
         add_combo(
@@ -166,10 +213,10 @@ class ColumnDialog(tk.Toplevel):
         add_entry("Champ valeur", self.value_field)
         add_entry("Champ de dépendance", self.depends_on)
 
-        buttons = ttk.Frame(main)
+        buttons = ttk.Frame(main, style="Card.TFrame")
         buttons.grid(
             row=row, column=0, columnspan=2,
-            sticky="e", pady=20
+            sticky="e", pady=(18, 0)
         )
 
         ttk.Button(
@@ -179,7 +226,8 @@ class ColumnDialog(tk.Toplevel):
 
         ttk.Button(
             buttons, text="Valider",
-            command=self.validate
+            command=self.validate,
+            style="Primary.TButton"
         ).pack(side="left", padx=5)
 
         main.columnconfigure(1, weight=1)
