@@ -8,12 +8,10 @@ import traceback
 class DBConnection:
   
 
-    def __init__(self, config_file="config.ini"):
-        self.config = configparser.ConfigParser()
-        self.config.read(config_file)
+    def __init__(self):
         import os
         print(os.getcwd())
-        print(self.config.sections())  # affiche les sections réellement lues
+        
  
 
     def ouvrir_connection(self, database=None):
@@ -27,7 +25,7 @@ class DBConnection:
             params = {
                 "host": "127.0.0.1",
                 "port": 3306,
-                "user": self.config.get("mysql", "user"),
+                "user": "root",
                 "password": password,
                 "connection_timeout": 5,
                 "use_pure": True
@@ -146,6 +144,8 @@ class DBConnection:
             var = curseur.fetchone()
             table_display_name = var[0]
             table_description = var[1]
+            curseur.fetchall()
+            conn.commit()
             curseur.close()
         except Error:
             print(traceback.format_exc())
@@ -179,9 +179,11 @@ class DBConnection:
             if conn is None:
                 return []
             curseur = conn.cursor()
+            print("table_name, ds describe_table_columns_name : ", table_name)
             curseur.execute(f"DESCRIBE {table_name}")
             columns_name = [desc[0] for desc in curseur.description]
-            data = curseur.fetchall
+            data = curseur.fetchall()
+            conn.commit()
             curseur.close()
         except Error:
             print(traceback.format_exc())

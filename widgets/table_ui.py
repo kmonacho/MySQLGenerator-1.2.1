@@ -18,9 +18,9 @@ class TableUI(tkinter.Toplevel):
         self.title("Affichage de la table")
 
         # Fenêtre ouverte sur toute la grandeur de l'écran
-        self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight() - 80}+0+0")
+        self.geometry(f"{min(1480, self.winfo_screenwidth()-40)}x{min(900, self.winfo_screenheight()-90)}+20+20")
         try:
-            self.state("zoomed")
+            self.state("normal")
         except tk.TclError:
             try:
                 self.attributes("-zoomed", True)
@@ -46,7 +46,7 @@ class TableUI(tkinter.Toplevel):
         # --------------------------------
         # Bandeau supérieur noir + liseré bleu
         # --------------------------------
-        header = ttk.Frame(self, style="Header.TFrame", padding=(35, 20))
+        header = ttk.Frame(self, style="Header.TFrame", padding=(38, 24))
         header.pack(fill="x")
 
         ttk.Label(
@@ -66,10 +66,10 @@ class TableUI(tkinter.Toplevel):
         # --------------------------------
         # Pied de page noir (bouton Quitter)
         # --------------------------------
-        footer = ttk.Frame(self, style="Header.TFrame", padding=(35, 14))
+        footer = ttk.Frame(self, style="Header.TFrame", padding=(30, 16))
         footer.pack(side="bottom", fill="x")
 
-        main = ttk.Frame(self,  padding=30)
+        main = ttk.Frame(self, padding=34)
 
         main.pack(
             fill="both",
@@ -79,7 +79,7 @@ class TableUI(tkinter.Toplevel):
         # --------------------------------
         # Carte blanche : informations de la table
         # --------------------------------
-        card = ttk.Frame(main, style="Card.TFrame", padding=22)
+        card = ttk.Frame(main, style="Card.TFrame", padding=26)
         card.pack(fill="x")
         card.columnconfigure(0, weight=1)
         card.columnconfigure(1, weight=1)
@@ -135,7 +135,7 @@ class TableUI(tkinter.Toplevel):
         # Conteneur du Treeview + scrollbars
         # --------------------------------
         tree_frame = ttk.Frame(main)
-        tree_frame.pack(fill="both", expand=True, pady=(22, 0))
+        tree_frame.pack(fill="both", expand=True, pady=(24, 0))
         tree_frame.rowconfigure(0, weight=1)
         tree_frame.columnconfigure(0, weight=1)
 

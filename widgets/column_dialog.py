@@ -1,3 +1,4 @@
+
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -40,16 +41,10 @@ class ColumnDialog(tk.Toplevel):
         self.configure(bg=COLORS["background"])
         self.title("Définition d'une colonne")
 
-        # Fenêtre ouverte sur toute la grandeur de l'écran
-        self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight() - 80}+0+0")
+        # Dimensions de la fenêtre
+        self.geometry("980x790")
+        self.minsize(650, 500)
         self.resizable(True, True)
-        try:
-            self.state("zoomed")
-        except tk.TclError:
-            try:
-                self.attributes("-zoomed", True)
-            except tk.TclError:
-                pass
 
         self.result = None
         self.existing = existing or {}
@@ -81,11 +76,17 @@ class ColumnDialog(tk.Toplevel):
         self.grab_set()
 
     def _build_ui(self):
-        # ------------------------------------------------
-        # Bandeau supérieur noir + liseré bleu
-        # ------------------------------------------------
-        header = ttk.Frame(self, style="Header.TFrame", padding=(35, 18))
-        header.pack(fill="x")
+
+        # ==================================================
+        # EN-TÊTE FIXE
+        # ==================================================
+
+        header = ttk.Frame(
+            self,
+            style="Header.TFrame",
+            padding=(30, 20)
+        )
+        header.pack(fill="x", side="top")
 
         ttk.Label(
             header,
@@ -95,36 +96,191 @@ class ColumnDialog(tk.Toplevel):
 
         ttk.Label(
             header,
-            text="Type SQL, contraintes, affichage et configuration des listes déroulantes",
+            text=(
+                "Type SQL, contraintes, affichage et "
+                "configuration des listes déroulantes"
+            ),
             style="HeaderSubtitle.TLabel"
         ).pack(anchor="w")
 
-        ttk.Frame(self, style="Accent.TFrame", height=4).pack(fill="x")
+        ttk.Frame(
+            self,
+            style="Accent.TFrame",
+            height=4
+        ).pack(fill="x", side="top")
 
-        # Carte blanche centrée contenant le formulaire
-        main = ttk.Frame(self, style="Card.TFrame", padding=(40, 25))
-        main.pack(anchor="n", pady=20)
+        # ==================================================
+        # ZONE CENTRALE AVEC SCROLLBAR VERTICALE
+        # ==================================================
+
+        scroll_container = ttk.Frame(
+            self,
+            style="TFrame"
+        )
+
+        scroll_container.pack(
+            fill="both",
+            expand=True,
+            padx=20,
+            pady=(15, 10)
+        )
+
+        # Canvas contenant le formulaire
+        canvas = tk.Canvas(
+            scroll_container,
+            bg=COLORS["background"],
+            highlightthickness=0,
+            borderwidth=0
+        )
+
+        canvas.pack(
+            side="left",
+            fill="both",
+            expand=True
+        )
+
+        # Scrollbar verticale
+        scrollbar = ttk.Scrollbar(
+            scroll_container,
+            orient="vertical",
+            command=canvas.yview
+        )
+
+        scrollbar.pack(
+            side="right",
+            fill="y"
+        )
+
+        canvas.configure(
+            yscrollcommand=scrollbar.set
+        )
+
+        # Cadre intérieur du Canvas
+        main = ttk.Frame(
+            canvas,
+            style="Card.TFrame",
+            padding=(34, 26)
+        )
+
+        canvas_window = canvas.create_window(
+            (0, 0),
+            window=main,
+            anchor="nw"
+        )
+
+        # Actualisation automatique de la zone de défilement
+        def update_scroll_region(event=None):
+            canvas.configure(
+                scrollregion=canvas.bbox("all")
+            )
+
+        main.bind(
+            "<Configure>",
+            update_scroll_region
+        )
+
+        # Le formulaire prend toujours toute la largeur disponible
+        def update_canvas_width(event):
+            canvas.itemconfigure(
+                canvas_window,
+                width=event.width
+            )
+
+        canvas.bind(
+            "<Configure>",
+            update_canvas_width
+        )
+
+        # ==================================================
+        # DÉFILEMENT À LA MOLETTE
+        # ==================================================
+
+        def scroll_mousewheel(event):
+            if event.delta:
+                canvas.yview_scroll(
+                    int(-event.delta / 120),
+                    "units"
+                )
+            return "break"
+
+        def scroll_mousewheel_linux_up(event):
+            canvas.yview_scroll(-1, "units")
+            return "break"
+
+        def scroll_mousewheel_linux_down(event):
+            canvas.yview_scroll(1, "units")
+            return "break"
+
+        def bind_mousewheel(widget):
+
+            widget.bind(
+                "<MouseWheel>",
+                scroll_mousewheel,
+                add="+"
+            )
+
+            widget.bind(
+                "<Button-4>",
+                scroll_mousewheel_linux_up,
+                add="+"
+            )
+
+            widget.bind(
+                "<Button-5>",
+                scroll_mousewheel_linux_down,
+                add="+"
+            )
+
+            for child in widget.winfo_children():
+                bind_mousewheel(child)
+
+        # ==================================================
+        # CONSTRUCTION DU FORMULAIRE
+        # ==================================================
 
         row = 0
 
         def add_entry(label, variable):
             nonlocal row
 
-            ttk.Label(main, text=label, style="Card.TLabel").grid(
-                row=row, column=0, sticky="w", pady=4, padx=(0, 25)
+            ttk.Label(
+                main,
+                text=label,
+                style="Card.TLabel"
+            ).grid(
+                row=row,
+                column=0,
+                sticky="w",
+                pady=6,
+                padx=(0, 25)
             )
 
             ttk.Entry(
-                main, textvariable=variable, width=45
-            ).grid(row=row, column=1, sticky="ew", pady=4)
+                main,
+                textvariable=variable,
+                width=48
+            ).grid(
+                row=row,
+                column=1,
+                sticky="ew",
+                pady=6
+            )
 
             row += 1
 
         def add_combo(label, variable, values):
             nonlocal row
 
-            ttk.Label(main, text=label, style="Card.TLabel").grid(
-                row=row, column=0, sticky="w", pady=4, padx=(0, 25)
+            ttk.Label(
+                main,
+                text=label,
+                style="Card.TLabel"
+            ).grid(
+                row=row,
+                column=0,
+                sticky="w",
+                pady=6,
+                padx=(0, 25)
             )
 
             ttk.Combobox(
@@ -132,73 +288,179 @@ class ColumnDialog(tk.Toplevel):
                 textvariable=variable,
                 values=values,
                 state="readonly",
-                width=42
-            ).grid(row=row, column=1, sticky="ew", pady=4)
+                width=45
+            ).grid(
+                row=row,
+                column=1,
+                sticky="ew",
+                pady=6
+            )
 
             row += 1
 
+        # --------------------------------------------------
+        # IDENTITÉ DE LA COLONNE
+        # --------------------------------------------------
+
         ttk.Label(
-            main, text="IDENTITÉ DE LA COLONNE",
+            main,
+            text="IDENTITÉ DE LA COLONNE",
             style="CardSection.TLabel"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 4))
-        row += 1
-
-        add_entry("Nom de la colonne", self.name)
-        add_combo("Type SQL", self.sql_type, SQL_TYPES)
-        add_combo("Type d'affichage", self.display_type, DISPLAY_TYPES)
-        add_entry("Longueur VARCHAR", self.length)
-        add_entry("Valeur par défaut", self.default)
-
-        ttk.Separator(main).grid(
-            row=row, column=0, columnspan=2,
-            sticky="ew", pady=10
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=(0, 8)
         )
+
         row += 1
 
+        add_entry(
+            "Nom de la colonne",
+            self.name
+        )
+
+        add_combo(
+            "Type SQL",
+            self.sql_type,
+            SQL_TYPES
+        )
+
+        add_combo(
+            "Type d'affichage",
+            self.display_type,
+            DISPLAY_TYPES
+        )
+
+        add_entry(
+            "Longueur VARCHAR",
+            self.length
+        )
+
+        add_entry(
+            "Valeur par défaut",
+            self.default
+        )
+
+        ttk.Separator(
+            main
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="ew",
+            pady=15
+        )
+
+        row += 1
+
+        # --------------------------------------------------
+        # CONTRAINTES ET VISIBILITÉ
+        # --------------------------------------------------
+
         ttk.Label(
-            main, text="CONTRAINTES ET VISIBILITÉ",
+            main,
+            text="CONTRAINTES ET VISIBILITÉ",
             style="CardSection.TLabel"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 2))
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=(0, 8)
+        )
+
         row += 1
 
         ttk.Checkbutton(
-            main, text="Valeur unique",
+            main,
+            text="Valeur unique",
             variable=self.unique,
             style="Card.TCheckbutton"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=4
+        )
+
         row += 1
 
         ttk.Checkbutton(
-            main, text="Champ obligatoire (NOT NULL)",
+            main,
+            text="Champ obligatoire (NOT NULL)",
             variable=self.not_null,
             style="Card.TCheckbutton"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=4
+        )
+
         row += 1
 
         ttk.Checkbutton(
-            main, text="Visible dans le tableau",
+            main,
+            text="Visible dans le tableau",
             variable=self.visible,
             style="Card.TCheckbutton"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=4
+        )
+
         row += 1
 
         ttk.Checkbutton(
-            main, text="Modifiable",
+            main,
+            text="Modifiable",
             variable=self.editable,
             style="Card.TCheckbutton"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=1)
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=4
+        )
+
         row += 1
 
-        ttk.Separator(main).grid(
-            row=row, column=0, columnspan=2,
-            sticky="ew", pady=10
+        ttk.Separator(
+            main
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="ew",
+            pady=15
         )
+
         row += 1
+
+        # --------------------------------------------------
+        # CONFIGURATION DES LISTES DÉROULANTES
+        # --------------------------------------------------
 
         ttk.Label(
-            main, text="CONFIGURATION DES LISTES DÉROULANTES",
+            main,
+            text="CONFIGURATION DES LISTES DÉROULANTES",
             style="CardSection.TLabel"
-        ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(0, 4))
+        ).grid(
+            row=row,
+            column=0,
+            columnspan=2,
+            sticky="w",
+            pady=(0, 8)
+        )
+
         row += 1
 
         add_combo(
@@ -207,30 +469,100 @@ class ColumnDialog(tk.Toplevel):
             ["manual", "sql", "dependent"]
         )
 
-        add_entry("Valeurs manuelles (;)", self.manual_values)
-        add_entry("Table source", self.source_table)
-        add_entry("Champ affiché", self.display_field)
-        add_entry("Champ valeur", self.value_field)
-        add_entry("Champ de dépendance", self.depends_on)
+        add_entry(
+            "Valeurs manuelles (;)",
+            self.manual_values
+        )
 
-        buttons = ttk.Frame(main, style="Card.TFrame")
-        buttons.grid(
-            row=row, column=0, columnspan=2,
-            sticky="e", pady=(18, 0)
+        add_entry(
+            "Table source",
+            self.source_table
+        )
+
+        add_entry(
+            "Champ affiché",
+            self.display_field
+        )
+
+        add_entry(
+            "Champ valeur",
+            self.value_field
+        )
+
+        add_entry(
+            "Champ de dépendance",
+            self.depends_on
+        )
+
+        # Configuration de la colonne de saisie
+        main.columnconfigure(
+            1,
+            weight=1
+        )
+
+        # Activation du défilement sur tous les composants
+        bind_mousewheel(main)
+        bind_mousewheel(canvas)
+
+        # ==================================================
+        # BARRE DE BOUTONS FIXE EN BAS DE LA FENÊTRE
+        # ==================================================
+
+        footer = ttk.Frame(
+            self,
+            style="Card.TFrame",
+            padding=(24, 14)
+        )
+
+        footer.pack(
+            side="bottom",
+            fill="x",
+            padx=20,
+            pady=(0, 15)
+        )
+
+        ttk.Separator(
+            footer,
+            orient="horizontal"
+        ).pack(
+            fill="x",
+            pady=(0, 12)
+        )
+
+        buttons = ttk.Frame(
+            footer,
+            style="Card.TFrame"
+        )
+
+        buttons.pack(
+            side="right"
         )
 
         ttk.Button(
-            buttons, text="Annuler",
+            buttons,
+            text="Annuler",
             command=self.destroy
-        ).pack(side="left", padx=5)
+        ).pack(
+            side="left",
+            padx=5,
+            ipadx=12,
+            ipady=5
+        )
 
         ttk.Button(
-            buttons, text="Valider",
+            buttons,
+            text="Confirmer",
             command=self.validate,
             style="Primary.TButton"
-        ).pack(side="left", padx=5)
+        ).pack(
+            side="left",
+            padx=5,
+            ipadx=12,
+            ipady=5
+        )
 
-        main.columnconfigure(1, weight=1)
+        # Actualisation initiale de la zone de défilement
+        self.after_idle(update_scroll_region)
 
     def load_existing(self, definition):
         self.name.set(definition.get("name", ""))
@@ -268,7 +600,8 @@ class ColumnDialog(tk.Toplevel):
 
         if not name:
             messagebox.showerror(
-                "Erreur", "Le nom de la colonne est obligatoire.",
+                "Erreur",
+                "Le nom de la colonne est obligatoire.",
                 parent=self
             )
             return
@@ -277,7 +610,8 @@ class ColumnDialog(tk.Toplevel):
 
         if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", name):
             messagebox.showerror(
-                "Erreur", "Nom de colonne SQL invalide.",
+                "Erreur",
+                "Nom de colonne SQL invalide.",
                 parent=self
             )
             return
@@ -296,7 +630,8 @@ class ColumnDialog(tk.Toplevel):
 
             except ValueError:
                 messagebox.showerror(
-                    "Erreur", "Longueur VARCHAR invalide.",
+                    "Erreur",
+                    "Longueur VARCHAR invalide.",
                     parent=self
                 )
                 return

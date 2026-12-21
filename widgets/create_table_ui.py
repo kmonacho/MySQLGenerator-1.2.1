@@ -26,9 +26,9 @@ class CreateTableUI(tk.Toplevel):
         self.title("Création d'une table")
 
         # Fenêtre ouverte sur toute la grandeur de l'écran
-        self.geometry(f"{self.winfo_screenwidth()}x{self.winfo_screenheight() - 80}+0+0")
+        self.geometry(f"{min(1480, self.winfo_screenwidth()-40)}x{min(900, self.winfo_screenheight()-90)}+20+20")
         try:
-            self.state("zoomed")
+            self.state("normal")
         except tk.TclError:
             try:
                 self.attributes("-zoomed", True)
@@ -39,7 +39,7 @@ class CreateTableUI(tk.Toplevel):
         # ------------------------------------------------
         # Bandeau supérieur noir + liseré bleu
         # ------------------------------------------------
-        header = ttk.Frame(self, style="Header.TFrame", padding=(35, 20))
+        header = ttk.Frame(self, style="Header.TFrame", padding=(38, 24))
         header.pack(fill="x")
 
         ttk.Label(
@@ -59,16 +59,16 @@ class CreateTableUI(tk.Toplevel):
         # ------------------------------------------------
         # Pied de page noir (bouton Créer la table)
         # ------------------------------------------------
-        footer = ttk.Frame(self, style="Header.TFrame", padding=(35, 14))
+        footer = ttk.Frame(self, style="Header.TFrame", padding=(30, 16))
         footer.pack(side="bottom", fill="x")
 
-        main = ttk.Frame(self, padding=30)
+        main = ttk.Frame(self, padding=34)
         main.pack(fill="both", expand=True)
 
         # ------------------------------------------------
         # Carte blanche : informations générales
         # ------------------------------------------------
-        card = ttk.Frame(main, style="Card.TFrame", padding=22)
+        card = ttk.Frame(main, style="Card.TFrame", padding=26)
         card.pack(fill="x")
         card.columnconfigure(0, weight=1)
         card.columnconfigure(1, weight=1)
@@ -123,7 +123,7 @@ class CreateTableUI(tk.Toplevel):
         # Barre d'outils des colonnes
         # ------------------------------------------------
         toolbar = ttk.Frame(main)
-        toolbar.pack(fill="x", pady=(22, 10))
+        toolbar.pack(fill="x", pady=(24, 14))
 
         ttk.Label(
             toolbar,

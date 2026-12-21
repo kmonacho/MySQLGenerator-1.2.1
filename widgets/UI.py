@@ -22,12 +22,12 @@ class UI:
         # Fenêtre principale grande, centrée sur l'écran
         largeur_ecran = root.winfo_screenwidth()
         hauteur_ecran = root.winfo_screenheight()
-        largeur = min(1360, largeur_ecran)
-        hauteur = min(820, hauteur_ecran - 80)
+        largeur = min(1480, largeur_ecran - 40)
+        hauteur = min(900, hauteur_ecran - 90)
         x = max((largeur_ecran - largeur) // 2, 0)
         y = max((hauteur_ecran - hauteur) // 2 - 20, 0)
         self.root.geometry(f"{largeur}x{hauteur}+{x}+{y}")
-        self.root.minsize(1000, 640)
+        self.root.minsize(1080, 700)
 
         # Disposition : bandeau noir (ligne 0), liseré bleu (ligne 1),
         # puis barre latérale + zone de contenu (ligne 2)
@@ -35,11 +35,11 @@ class UI:
         self.panneau.rowconfigure(0, weight=0)
         self.panneau.rowconfigure(1, weight=0)
         self.panneau.rowconfigure(2, weight=1)
-        self.panneau.columnconfigure(0, weight=0, minsize=300)
-        self.panneau.columnconfigure(1, weight=1, minsize=600)
+        self.panneau.columnconfigure(0, weight=0, minsize=270)
+        self.panneau.columnconfigure(1, weight=1, minsize=680)
 
         # --- Bandeau supérieur noir ---
-        self.header = ttk.Frame(self.panneau, style="Header.TFrame", padding=(30, 18))
+        self.header = ttk.Frame(self.panneau, style="Header.TFrame", padding=(38, 24))
         self.header.grid(row=0, column=0, columnspan=2, sticky="nsew")
 
         titre_box = ttk.Frame(self.header, style="Header.TFrame")
@@ -67,8 +67,8 @@ class UI:
         ).grid(row=1, column=0, columnspan=2, sticky="ew")
 
         # --- Barre latérale (noir bleuté) et zone de contenu (gris) ---
-        self.spanneauG = ttk.Frame(self.panneau, style="Sidebar.TFrame", padding=(22, 28))
-        self.spanneauD = ttk.Frame(self.panneau, style="TFrame", padding=35)
+        self.spanneauG = ttk.Frame(self.panneau, style="Sidebar.TFrame", padding=(22, 30))
+        self.spanneauD = ttk.Frame(self.panneau, style="TFrame", padding=42)
 
         self.spanneauG.grid(row=2, column=0, sticky="nsew")
         self.spanneauD.grid(row=2, column=1, sticky="nsew")
@@ -132,13 +132,13 @@ class UI:
         # --- Navigation (barre latérale) ---
         ttk.Label(
             self.spanneauG,
-            text="NAVIGATION",
+            text="ESPACE DE TRAVAIL",
             style="SidebarMuted.TLabel"
         ).pack(anchor="w", pady=(0, 12))
 
         self.btn_ouvrir_bd = ttk.Button(
             self.spanneauG,
-            text="▸   Ouvrir une base de données",
+            text="▸   Explorer les bases",
             command=self._ouvrir_bd,
             style="SidebarActive.TButton"
         )
@@ -146,7 +146,7 @@ class UI:
 
         self.btn_creer_bd = ttk.Button(
             self.spanneauG,
-            text="▸   Créer une base de données",
+            text="＋   Créer une base",
             command=self._creer_bd,
             style="Sidebar.TButton"
         )
@@ -155,13 +155,13 @@ class UI:
         # Pied de la barre latérale
         ttk.Label(
             self.spanneauG,
-            text="Version 1.0",
+            text="MYSQL STUDIO  ·  VERSION 1.0",
             style="SidebarMuted.TLabel"
         ).pack(side="bottom", anchor="w")
 
         # --- Deux sous-conteneurs (cartes blanches) dans spanneauD ---
-        self.frame_ouvrir = ttk.Frame(self.spanneauD, style="Card.TFrame", padding=40)
-        self.frame_creer = ttk.Frame(self.spanneauD, style="Card.TFrame", padding=40)
+        self.frame_ouvrir = ttk.Frame(self.spanneauD, style="Card.TFrame", padding=42)
+        self.frame_creer = ttk.Frame(self.spanneauD, style="Card.TFrame", padding=42)
 
         self._build_frame_ouvrir()
         self._build_frame_creer()
@@ -201,7 +201,7 @@ class UI:
         self.database_combo = ttk.Combobox(
             self.frame_ouvrir,
             textvariable=self.database_var,
-            width=55
+            width=62
         )
         self.database_combo.pack(anchor="w", pady=(6, 14))
 
@@ -237,7 +237,7 @@ class UI:
         self.tables_combo = ttk.Combobox(
             self.frame_ouvrir,
             textvariable=self.table_name,
-            width=55
+            width=62
         )
         self.tables_combo.pack(anchor="w", pady=(6, 14))
 
@@ -277,7 +277,7 @@ class UI:
             style="Card.TLabel"
         ).pack(anchor="w", pady=(8, 0))
 
-        self.new_database = ttk.Entry(self.frame_creer, width=58)
+        self.new_database = ttk.Entry(self.frame_creer, width=62)
         self.new_database.pack(anchor="w", pady=(6, 24))
 
         ttk.Label(
@@ -303,7 +303,7 @@ class UI:
         self.new_table_combo = ttk.Combobox(
             self.frame_creer,
             textvariable=self.table_var,
-            width=55
+            width=62
         )
         self.new_table_combo.pack(anchor="w", pady=(0, 24))
 
@@ -398,10 +398,10 @@ class UI:
 
     def _insert_new_values(self):
         self.nom_db = self.new_database.get().strip()
-        self.table_name = self.new_table_combo.get()
-        parent =  parent = self.spanneauD.master
+        table_name = self.new_table_combo.get()
+        parent = self.spanneauD.master
         liste_definitions_columns = self.db_connection.obtenir_donnees(self.nom_db, "app_columns")
-        form_insertion_data = FormTableUI( parent, self.root, self.db_connection, self.nom_db, self.table_name, liste_definitions_columns)
+        form_insertion_data = FormTableUI(parent, self.root, self.db_connection, self.nom_db, table_name, liste_definitions_columns)
 
     def _show_new_table(self):
 

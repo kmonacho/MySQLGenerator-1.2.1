@@ -1,3 +1,4 @@
+
 import tkinter as tk
 from tkinter import ttk, messagebox
 import re
@@ -56,7 +57,11 @@ class FormTableUI(tk.Toplevel):
         # ================================================
 
         container = ttk.Frame(self)
-        container.pack(fill="both", expand=True)
+
+        container.pack(
+            fill="both",
+            expand=True
+        )
 
         # ================================================
         # CANVAS
@@ -159,12 +164,19 @@ class FormTableUI(tk.Toplevel):
         )
 
         titre = ttk.Label(
-            self.canvas,
+            self.window,
             text="Formulaire pour remplir les données de la table",
             font=("Segoe UI", 12, "bold"),
             anchor="w"
         )
-        titre.pack(side="top", fill="none", expand=False, pady=(15, 0))
+
+        titre.pack(
+            side="top",
+            fill="x",
+            expand=False,
+            padx=20,
+            pady=(15, 0)
+        )
 
         for column_name in self.columns_name:
 
@@ -266,11 +278,13 @@ class FormTableUI(tk.Toplevel):
                     state="readonly"
                 )
 
-
                 # Affectation des valeurs SQL
 
                 widget["values"] = enum_values
-                widget.current(0)
+
+                if enum_values:
+                    widget.current(0)
+
                 # Conservation du widget
 
                 self.liste_combobox.append(widget)
@@ -303,7 +317,7 @@ class FormTableUI(tk.Toplevel):
                 widget = ttk.Checkbutton(
                     ligne,
                     variable=variable,
-                    padding=(70,0,70,0),
+                    padding=(70, 0, 70, 0),
                     command=lambda v=variable, idx=index_variable:
                         self._on_cocher(v, idx)
                 )
@@ -340,21 +354,73 @@ class FormTableUI(tk.Toplevel):
             )
 
         # ================================================
-        # BOUTON ENREGISTRER
+        # BARRE DES BOUTONS FIXE EN BAS
         # ================================================
 
+        footer = ttk.Frame(
+            self,
+            style="Card.TFrame",
+            padding=(20, 12)
+        )
+
+        footer.pack(
+            side="bottom",
+            fill="x",
+            padx=15,
+            pady=(0, 12)
+        )
+
+        ttk.Separator(
+            footer,
+            orient="horizontal"
+        ).pack(
+            fill="x",
+            pady=(0, 12)
+        )
+
+        # Conteneur des boutons alignés à droite
+
+        buttons_frame = ttk.Frame(
+            footer,
+            style="Card.TFrame"
+        )
+
+        buttons_frame.pack(
+            side="right"
+        )
+
+        # --------------------------------------------
+        # BOUTON ANNULER : REINITIALISATION
+        # --------------------------------------------
+
+        self.btn_annuler = ttk.Button(
+            buttons_frame,
+            text="Annuler",
+            command=self._reinitialiser_champs
+        )
+
+        self.btn_annuler.pack(
+            side="left",
+            padx=(0, 8),
+            ipadx=12,
+            ipady=5
+        )
+
+        # --------------------------------------------
+        # BOUTON CONFIRMER : ENREGISTREMENT MYSQL
+        # --------------------------------------------
+
         self.btn_enregistrer = ttk.Button(
-            ligne,
-            text="Enregistrer le tuple",
-            width=30,
+            buttons_frame,
+            text="Confirmer",
             command=self._enregistrer,
             style="Primary.TButton"
         )
 
         self.btn_enregistrer.pack(
             side="left",
-            padx=5,
-            fill="x"
+            ipadx=12,
+            ipady=5
         )
 
         # ================================================
@@ -387,13 +453,6 @@ class FormTableUI(tk.Toplevel):
             "WM_DELETE_WINDOW",
             self._fermer
         )
-
-        self.btn_quitter = ttk.Button(
-            self.canvas,
-            text="Quitter",
-            command=self.destroy
-        )
-        self.btn_quitter.pack(side="bottom", fill="none", padx=(100,0), pady=(100,10))
 
     # ====================================================
     # EXTRACTION DES VALEURS ENUM DEPUIS MYSQL

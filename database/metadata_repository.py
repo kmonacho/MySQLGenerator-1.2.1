@@ -10,12 +10,9 @@ print("FICHIER METADATA REPOSITORY :", __file__, flush=True)
 
 class MetadataRepository:
 
-    def __init__(self, db_name, config_file="config.ini"):
+    def __init__(self, db_name):
         self.db_name = db_name
-        self.config = configparser.ConfigParser()
-        self.config.read(config_file)
         print(os.getcwd())
-        print(self.config.sections())  # affiche les sections réellement lues
     
 
     def ouvrir_connection(self, database=None):
@@ -24,14 +21,14 @@ class MetadataRepository:
             password = os.environ.get("DB_PASSWORD")
 
             print(">>> Tentative de connexion MySQL")
-            print(">>> Hôte :", self.config.get("mysql", "host"))
-            print(">>> Utilisateur :", self.config.get("mysql", "user"))
+            print(">>> Hôte :", "localhost")
+            print(">>> Utilisateur :", "root")
             print(">>> Mot de passe défini :", password is not None)
 
             params = {
-                "host": self.config.get("mysql", "host"),
-                "port": self.config.getint("mysql", "port"),
-                "user": self.config.get("mysql", "user"),
+                "host":"127.0.0.1",
+                "port": 3306,
+                "user":"root",
                 "password": password
             }
 
