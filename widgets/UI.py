@@ -1,5 +1,5 @@
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import ttk, messagebox, simpledialog
 import traceback
 from database.connection import DBConnection
 from widgets.table_ui import TableUI
@@ -99,36 +99,42 @@ class UI:
         menu_fichier.add_command(label="Nouvelle base de données",accelerator="Ctrl+N", command=self._creer_bd)
         menu_fichier.add_command(label="Ouvrir une base de données", accelerator="Ctrl+O", command=self._ouvrir_bd)
         menu_fichier.add_separator()  # ligne de séparation
-        menu_fichier.add_command(label="Quitter", accelerator="Ctrl+Z", command=root.quit)
+        menu_fichier.add_command(label="Qutiter", accelerator="Ctrl+Q", command=root.quit)
 
         # 3. Créer un sous-menu "Édition"
         menu_action = tk.Menu(menubar, **menu_style)
 
         menu_action.add_command(label="Voir les bases de données", accelerator="Ctrl+D", command=self._ouvrir_bd)
-        menu_action.add_command(label="Se connecter", accelerator="Ctrl+C", command=self._load_databases)
-        menu_action.add_command(label="Afficher la table", accelerator="Ctrl+A", command=self._show_table_data)
-        menu_action.add_command(label="Créer une base de données", accelerator="Ctrl+R", command=self._build_frame_creer)
-        menu_action.add_command(label="Créer une table", accelerator="Ctrl+C", command=self._create_new_table)
-        menu_action.add_command(label="Insérer de données dans la table", accelerator="Ctrl+A", command=self._insert_new_values)
-        menu_action.add_command(label="Insérer de données dans la table", accelerator="Ctrl+A", command=self._show_tables)
+        menu_action.add_command(label="Actualiser les bases de données", accelerator="Ctrl+A", command=self._load_databases)
+        menu_action.add_command(label="Créer une base de données", accelerator="Ctrl+B", command=self._creer_bd)
+        menu_action.add_command(label="Créer une table", accelerator="Ctrl+T", command=self._menu_creer_une_table)
+       
 
         # 4. Créer un sous-menu "Aide" avec une sous-sous-menu (cascade)
         menu_aide = tk.Menu(menubar, **menu_style)
 
         menu_aide_raccourcis = tk.Menu(menu_aide, **menu_style)
-        menu_aide_raccourcis.add_command(label="Ctrl+O → Ouvrir", command=lambda: None)
-        menu_aide_raccourcis.add_command(label="Ctrl+S → Sauvegarder", command=lambda: None)
+        menu_aide_raccourcis.add_command(label="Ctrl+N → Nouvelle base de données", command=self._creer_bd)
+        menu_aide_raccourcis.add_command(label="Ctrl+O → Ouvrir une base de données", command=self._ouvrir_bd)
+        menu_aide_raccourcis.add_command(label="Ctrl+Q → Qutiter", command=root.quit)
+        menu_aide_raccourcis.add_command(label="Ctrl+D → Voir les bases de données", command=self._load_databases)
+        menu_aide_raccourcis.add_command(label="Ctrl+A → Actualiser les bases de données", command=self._load_databases)
+        menu_aide_raccourcis.add_command(label="Ctrl+B → Créer une base de données", command=self._creer_bd)
+        menu_aide_raccourcis.add_command(label="Ctrl+T → Créer une table", command=self._menu_creer_une_table)
+        
 
         menu_aide.add_cascade(label="Raccourcis", menu=menu_aide_raccourcis)
         menu_aide.add_separator()
-        menu_aide.add_command(label="À propos", command=lambda: messagebox.showinfo("À propos", "Mon application v1.0"))
+        menu_aide.add_command(label="À propos", command=lambda: messagebox.showinfo("À propos", "MySQLGenerator v. 1.2.4\nKim..."))
 
         # 5. Ajouter les sous-menus à la barre
         menubar.add_cascade(label="Fichier", menu=menu_fichier)
-        menubar.add_cascade(label="Édition", menu=menu_action)
+        menubar.add_cascade(label="Actions", menu=menu_action)
         menubar.add_cascade(label="Aide", menu=menu_aide)
 
-
+        self._configurer_raccourcis()
+       
+        
         # --- Navigation (barre latérale) ---
         ttk.Label(
             self.spanneauG,
@@ -168,6 +174,24 @@ class UI:
 
         # Afficher le panneau "ouvrir" par défaut
         self.frame_ouvrir.pack(fill="both", expand=True)
+
+    def _configurer_raccourcis(self):
+    
+        raccourcis = {
+            "<Control-n>": self._creer_bd,
+            "<Control-o>": self._ouvrir_bd,
+            "<Control-q>": self.root.quit,
+            "<Control-d>": self._ouvrir_bd,
+            "<Control-a>": self._load_databases,
+            "<Control-b>": self._creer_bd,
+            "<Control-t>": self._menu_creer_une_table,
+        }
+
+        for evenement, fonction in raccourcis.items():
+            self.root.bind_all(
+                evenement,
+                lambda event, f=fonction: f()
+            )
 
     def _build_frame_ouvrir(self):
         """Construit les widgets du panneau 'Ouvrir une BD'."""
@@ -344,6 +368,7 @@ class UI:
         self.btn_ouvrir_bd.configure(style="Sidebar.TButton")
 
     def _load_databases(self):
+       self._ouvrir_bd()
        values_combo_db = self.db_connection.lister_nom_bd()
        self.database_combo["values"] = values_combo_db
        self.database_combo.current(0)
@@ -376,9 +401,11 @@ class UI:
 
 
 
-    def _create_new_table(self):
-        self.nom_db = self.new_database.get().strip()
-        print("ds _create_new_table, self.nom_db : ", self.nom_db)
+    def _create_new_table(self, menu=None):
+        if menu is None:
+            self.nom_db = self.new_database.get().strip()
+        else:
+            print("ds _create_new_table, self.nom_db : ", self.nom_db)
 
         if not self.nom_db :
             messagebox.showerror(
@@ -397,16 +424,17 @@ class UI:
 
 
     def _insert_new_values(self):
+       
         self.nom_db = self.new_database.get().strip()
-        table_name = self.new_table_combo.get()
+        self.table_name = self.new_table_combo.get()
         parent = self.spanneauD.master
         liste_definitions_columns = self.db_connection.obtenir_donnees(self.nom_db, "app_columns")
-        form_insertion_data = FormTableUI(parent, self.root, self.db_connection, self.nom_db, table_name, liste_definitions_columns)
+        form_insertion_data = FormTableUI(parent, self.root, self.db_connection, self.nom_db, self.table_name, liste_definitions_columns)
 
     def _show_new_table(self):
 
         self.nom_db = self.new_database.get().strip()
-        table_name = self.new_table_combo.get()
+        self.table_name = self.new_table_combo.get()
         print("ds _create_new_table, self.nom_db : ", self.nom_db)
         if not self.nom_db :
             messagebox.showerror(
@@ -414,13 +442,27 @@ class UI:
                 parent=self.root
             )
             return
-        data = self.db_connection.obtenir_donnees(self.nom_db, table_name)
+        data = self.db_connection.obtenir_donnees(self.nom_db, self.table_name)
         parent = self.spanneauD.master
         if data :
             table_data_exist = True
         else :
             table_data_exist = False
-        self.table_ui = TableUI(parent, self.db_connection, self.nom_db, table_name, table_data_exist )
+        self.table_ui = TableUI(parent, self.db_connection, self.nom_db, self.table_name, table_data_exist )
+
+    def _menu_creer_une_table(self):
+        self._creer_bd()
+        
+        valeur = simpledialog.askstring(
+            "Nouvelle base de données à créer ",
+            "Veuillez saisir le nom de la nouvelle\n base de données à créer :"
+        )
+
+        self.nom_db = valeur
+        self.new_database.insert(0, self.nom_db)
+        self. _create_new_table(menu="menu")
+        
+        
 
 if __name__ == "__main__":
     from widgets.theme import apply_theme
